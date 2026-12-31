@@ -76,7 +76,7 @@ struct StringRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(string.total.map(formatTime) ?? "–").font(.title3.weight(.semibold).monospacedDigit())
                 if let result = store.drill(id: string.drillID)?.result(for: string) {
-                    Text(result.rating ?? result.headline).font(.footnote).foregroundStyle(.secondary)
+                    Text([result.headline, result.rating].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }

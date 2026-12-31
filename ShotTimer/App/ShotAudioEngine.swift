@@ -1,4 +1,4 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import ShotTimerCore
 
 /// Plays the beeps and listens for shots on one audio engine, so both share the host clock.
@@ -145,12 +145,13 @@ final class ShotAudioEngine: @unchecked Sendable {
         self.engine = engine
 
         let fail: @Sendable (Notification) -> Void = { [weak self, weak engine] note in
-            if note.name == AVAudioSession.interruptionNotification,
+            let interrupted = note.name == AVAudioSession.interruptionNotification
+            if interrupted,
                note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt != AVAudioSession.InterruptionType.began.rawValue { return }
             self?.queue.async {
                 // Ignore notices about an engine that has since been replaced, or that kept running.
                 guard let self, let engine, self.engine === engine,
-                      note.name == AVAudioSession.interruptionNotification || !engine.isRunning else { return }
+                      interrupted || !engine.isRunning else { return }
                 self.tearDown()
                 DispatchQueue.main.async { onFailure(Failure.interrupted) }
             }

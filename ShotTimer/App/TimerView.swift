@@ -15,17 +15,19 @@ struct TimerView: View {
                 Readout()
                 SummaryRow(string: shown)
                 ShotList(string: shown)
-                if let shown, !timer.isActive, !shown.shots.isEmpty, store.drill(id: shown.drillID) != nil {
-                    Button("Score this run", systemImage: "checklist") { scoring = shown }
-                        .buttonStyle(.bordered)
-                }
-                QuickSettings(settings: $store.settings).disabled(timer.isActive)
+                // Hidden during a string to leave room for the shots.
+                if !timer.isActive { QuickSettings(settings: $store.settings) }
                 startButton
             }
             .padding(.horizontal)
             .padding(.bottom, 12)
             .navigationTitle("Shot Timer")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let shown, !timer.isActive, !shown.shots.isEmpty, store.drill(id: shown.drillID) != nil {
+                    Button("Score") { scoring = shown }
+                }
+            }
             .sheet(item: $scoring) { ScoreSheet(string: $0) }
             .alert("Microphone access is off", isPresented: $timer.microphoneDenied) {
                 Button("Open Settings") {
@@ -76,8 +78,9 @@ private struct DrillBanner: View {
                     Text("\(drill.rounds) rounds · \(drill.distance)").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "info.circle").accessibilityLabel("Drill instructions")
+                Image(systemName: "info.circle").foregroundStyle(.tint).accessibilityLabel("Drill instructions")
             }
+            .buttonStyle(.plain)
             .disabled(timer.isActive)
             Button("Clear drill", systemImage: "xmark.circle.fill") { timer.select(nil) }
                 .labelStyle(.iconOnly)
@@ -98,7 +101,7 @@ private struct Readout: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(formatTime(timer.current?.total ?? 0))
-                .font(.system(size: 104, weight: .bold).monospacedDigit())
+                .font(.system(size: 96, weight: .bold).monospacedDigit())
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .foregroundStyle(timer.current?.madePar == false ? Color("Stop") : .primary)

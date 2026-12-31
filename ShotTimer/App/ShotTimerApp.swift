@@ -20,6 +20,13 @@ struct ShotTimerApp: App {
             store.loadDemoData()
             timer.showDemo()
         }
+        // `-autostart dryFire` or `-autostart live` runs a string straight away.
+        if let mode = UserDefaults.standard.string(forKey: "autostart").flatMap(ShootingMode.init) {
+            store.settings.mode = mode
+            store.settings.startMode = .instant
+            store.settings.parTime = 1
+            timer.start()
+        }
         tab = Tab(rawValue: UserDefaults.standard.string(forKey: "tab") ?? "") ?? .timer
         #endif
         _store = State(initialValue: store)

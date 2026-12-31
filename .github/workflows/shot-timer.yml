@@ -15,7 +15,7 @@ jobs:
       run:
         working-directory: ShotTimer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Core tests
         run: swift test --package-path Core
       - name: Build app
@@ -41,7 +41,22 @@ jobs:
           done
           # Still running after the last launch means it didn't crash.
           xcrun simctl spawn "$DEVICE" launchctl list | grep com.example.ShotTimer
-      - uses: actions/upload-artifact@v4
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+      - name: Run a dry-fire rep and a live string
+        run: |
+          APP=com.example.ShotTimer
+          xcrun simctl privacy "$DEVICE" grant microphone $APP
+          DATA=$(xcrun simctl get_app_container "$DEVICE" $APP data)
+          xcrun simctl launch --terminate-running-process "$DEVICE" $APP -autostart dryFire
+          sleep 8
+          xcrun simctl io "$DEVICE" screenshot shots/run-dry.png
+          jq -e 'length == 1 and .[0].mode == "dryFire" and .[0].parTime == 1' "$DATA/Documents/history.json"
+          xcrun simctl launch --terminate-running-process "$DEVICE" $APP -autostart live
+          sleep 5
+          xcrun simctl io "$DEVICE" screenshot shots/run-live.png
+          xcrun simctl spawn "$DEVICE" launchctl list | grep $APP
+      - if: always()
+        uses: actions/upload-artifact@v5
         with:
           name: screenshots
           path: ShotTimer/shots
