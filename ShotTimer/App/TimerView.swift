@@ -12,7 +12,7 @@ struct TimerView: View {
         NavigationStack {
             VStack(spacing: 12) {
                 if let drill = timer.drill { DrillBanner(drill: drill) }
-                Readout()
+                Readout(string: shown)
                 SummaryRow(string: shown)
                 ShotList(string: shown)
                 // Hidden during a string to leave room for the shots.
@@ -98,14 +98,16 @@ private struct Readout: View {
     @Environment(AppStore.self) private var store
     @Environment(TimerModel.self) private var timer
 
+    let string: ShotString?
+
     var body: some View {
         VStack(spacing: 0) {
-            Text(formatTime(timer.current?.total ?? 0))
+            Text(formatTime(string?.total ?? 0))
                 .font(.system(size: 96, weight: .bold).monospacedDigit())
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-                .foregroundStyle(timer.current?.madePar == false ? Color("Stop") : .primary)
-                .accessibilityLabel("Last shot \(formatTime(timer.current?.total ?? 0)) seconds")
+                .foregroundStyle(string?.madePar == false ? Color("Stop") : .primary)
+                .accessibilityLabel("Last shot \(formatTime(string?.total ?? 0)) seconds")
             status.font(.title3.weight(.medium)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -114,7 +116,7 @@ private struct Readout: View {
     @ViewBuilder private var status: some View {
         switch timer.phase {
         case .idle:
-            if let par = timer.current?.parTime, let made = timer.current?.madePar {
+            if let par = string?.parTime, let made = string?.madePar {
                 Text(made ? "Made par \(formatTime(par))" : "Over par \(formatTime(par))")
             } else {
                 Text("Ready")
