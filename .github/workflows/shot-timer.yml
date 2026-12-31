@@ -1,0 +1,47 @@
+name: Shot Timer
+on:
+  push:
+    paths: ["ShotTimer/**", ".github/workflows/shot-timer.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: shot-timer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ShotTimer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core tests
+        run: swift test --package-path Core
+      - name: Build app
+        run: |
+          set -o pipefail
+          xcodebuild -project ShotTimer.xcodeproj -scheme ShotTimer -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build \
+            | tee build.log | grep -E 'error:|warning:|BUILD' | sort -u | sed -E 's/^(.*(error|warning): .*)$/::\2::\1/'
+      - name: Screenshots
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/ShotTimer.app
+          mkdir -p shots
+          for theme in light dark; do
+            xcrun simctl ui "$DEVICE" appearance $theme
+            for tab in timer drills history settings; do
+              xcrun simctl launch --terminate-running-process "$DEVICE" com.example.ShotTimer -demo YES -tab $tab
+              sleep 4
+              xcrun simctl io "$DEVICE" screenshot "shots/$theme-$tab.png"
+            done
+          done
+          # Still running after the last launch means it didn't crash.
+          xcrun simctl spawn "$DEVICE" launchctl list | grep com.example.ShotTimer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ShotTimer/shots
